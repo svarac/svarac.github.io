@@ -52,7 +52,7 @@
   function loadError(err) {
     return '<p class="notice notice--err">' + esc(err.message) + '</p>' +
       '<div class="actions"><button type="button" class="btn btn--line btn--lg btn--block" data-act="retry">もう一度読み込む</button></div>' +
-      '<div class="fallback"><p class="fallback__h">しばらくしても開けないときは</p><p class="fallback__t">お手数ですが、運営へDMでご連絡ください。クイズ案は文章で、音源はギガファイル便のURLでお送りいただければ大丈夫です。</p></div>';
+      '<div class="fallback"><p class="fallback__h">しばらくしても開けないときは</p><p class="fallback__t">お手数ですが、運営へDMでご連絡ください。音源や画像は、ギガファイル便のURLなどでお送りいただければ大丈夫です。</p></div>';
   }
 
   /* ---------- top: name ---------- */

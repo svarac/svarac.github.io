@@ -12,6 +12,7 @@
   const TPL = [['request', '依頼'], ['remind', 'リマインド'], ['ng', '不備連絡'], ['ok', '確認OK']];
   const KEYS = ['a', 'b', 'c', 'd'];
   const ICON_MAX = 10 * 1024 * 1024;
+  const NEW_TYPE = 'D';   // 新しく登録するゲストの種類（しばらくはドパヅメ。クイズ大会をやるときは 'A' に戻す）
 
   let pw = SV.store.get(KEY) || local.get(KEY) || '';
   let D = null;                 // { guests, settings, links }
@@ -647,7 +648,7 @@
   function renderEditor(id) {
     const g = id ? guestOf(id) : null;
     if (id && !g) { location.hash = '#'; return; }
-    const v = g || { name: '', yomi: '', x: '', type: 'A', date: D.settings.date, open: true };
+    const v = g || { name: '', yomi: '', x: '', type: NEW_TYPE, date: D.settings.date, open: true };
     const isOpen = !(v.open === false || String(v.open).toUpperCase() === 'FALSE');
     shell({ back: g ? '#g/' + g.id : '#', backLabel: g ? '戻る' : '一覧', title: g ? 'ゲストを編集' : 'ゲストを登録' },
       '<form class="card" novalidate id="ed">' +
