@@ -24,7 +24,9 @@
     return;
   }
 
-  const asksQuiz = function (g) { return g.type !== 'B' && g.type !== 'C'; };
+  // A: クイズ案＋ボイメ (menu) / B ボイメのみ, C CMのみ, D ドパヅメ: straight to their one form
+  const asksQuiz = function (g) { return g.type !== 'B' && g.type !== 'C' && g.type !== 'D'; };
+  const formTitle = function (g) { return g.type === 'D' ? 'ドパヅメ提出' : 'ボイメ提出'; };
   const byId = function (id) { return (guests || []).filter(function (g) { return g.id === id; })[0] || null; };
   const homeOf = function (g) { return asksQuiz(g) ? '#g/' + g.id : '#g/' + g.id + '/voice'; };
   const isAdopted = function (g) { return !!(g.adopted && g.adopted.length); };
@@ -132,7 +134,7 @@
       onSubmitted: function (sent, k, slots) {
         g.done = g.done || {};
         if (k === 'quiz') g.done.quiz = true;
-        else Object.keys(slots).forEach(function (s) { if (slots[s]) g.done[s] = true; });
+        else Object.keys(slots).forEach(function (s) { if (slots[s]) g.done[s] = true; });   // intro, quizAudio, cm, dopa, icon, giga
         f.finished = true;
       },
     };
@@ -221,6 +223,7 @@
     }
     if (!asksQuiz(g) && kind !== 'voice') { location.replace('#g/' + g.id + '/voice'); return; }
     if (!kind) { showMenu(g); return; }
+    if (kind === 'voice') setBar('#', 'トップ', formTitle(g));
     if (asksQuiz(g)) setBar('#g/' + g.id, '戻る', kind === 'quiz' && isAdopted(g) ? '採用されたクイズ' : title.textContent);
     showForm(kind, g);
   }

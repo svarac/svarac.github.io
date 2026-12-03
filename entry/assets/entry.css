@@ -271,3 +271,21 @@ a{color:var(--gold-hi);text-underline-offset:3px}
 .adopted-ref{margin:0 0 var(--s2);padding:14px 16px;border-radius:var(--radius);background:rgba(255,194,26,.08);border:1px solid var(--rule)}
 .adopted-ref__h{margin:0 0 2px;font-weight:700;color:var(--gold-hi)}
 .adopted-ref__lead{margin:0 0 12px;font-size:.875rem;color:var(--muted)}
+
+/* ドパヅメ: the guest's own icon image (round preview, like it will be used) */
+.lead__due{display:inline-block;margin-top:6px;color:var(--gold-hi)}
+.ipick{display:flex;align-items:flex-start;gap:16px}
+.ipick__prev{flex:none;display:grid;place-items:center;width:112px;height:112px;border-radius:50%;overflow:hidden;border:2px dashed rgba(255,247,234,.35);background:var(--raised-2);color:var(--muted);font-size:.8125rem;font-weight:700}
+.ipick__prev.is-set{border:2px solid var(--gold)}
+.ipick__prev img{display:block;width:100%;height:100%;object-fit:cover}
+.ipick__side{flex:1;min-width:0}
+.ipick__note .notice{margin-bottom:10px}
+.ipick__btns{display:flex;gap:8px;flex-wrap:wrap}
+.ipick__btns label.btn{cursor:pointer}
+.ipick .hint{margin-top:8px}
+.ipick--sm{align-items:center;gap:12px}
+.ipick--sm .ipick__prev{width:72px;height:72px}
+[data-f="icon"].is-over{border-color:var(--gold);background:rgba(255,194,26,.08)}
+[data-f="icon"].is-invalid .ipick__prev{border-color:var(--err)}
+.ipick__side:has(input.sr:focus-visible) .ipick__choose{outline:3px solid var(--focus);outline-offset:2px}
+@media (max-width:380px){.ipick{gap:12px}.ipick__prev{width:88px;height:88px}}

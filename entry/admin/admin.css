@@ -87,8 +87,8 @@
 .adm-login h1,.adm-h,.d-name,.qv__h .no{font-weight:700}
 
 /* guest kinds: A / B / C / Z (2 x 2 on phones) */
-.seg--ab{grid-template-columns:repeat(4,1fr)}
-@media (max-width:560px){.seg--ab{grid-template-columns:repeat(2,1fr)}}
+.seg--ab{grid-template-columns:repeat(5,1fr)}
+@media (max-width:560px){.seg--ab{grid-template-columns:repeat(3,1fr)}}
 .adm-head__btns{display:flex;gap:10px;flex-wrap:wrap}
 
 /* icons */

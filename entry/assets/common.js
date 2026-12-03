@@ -93,6 +93,36 @@
   SV.isAudio = function (file) {
     return /^audio\//.test(file.type || '') || SV.AUDIO_EXT.indexOf(SV.ext(file.name)) >= 0;
   };
+  SV.ICON_MAX = 10 * 1024 * 1024;
+  SV.isIconFile = function (file) {
+    return /^image\/(jpeg|png)$/.test(file.type || '') || ['jpg', 'jpeg', 'png'].indexOf(SV.ext(file.name)) >= 0;
+  };
+  /* small square preview of an icon image (kept in the sheet, so lists show icons without loading every image).
+     Resolves null when the file can't be read as an image. */
+  SV.makeThumb = function (file) {
+    return new Promise(function (resolve) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        let thumb = '';
+        try {
+          const S = 160, m = Math.min(w, h), c = document.createElement('canvas');
+          c.width = S; c.height = S;
+          const x = c.getContext('2d');
+          x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+          x.imageSmoothingQuality = 'high';
+          x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S);
+          thumb = c.toDataURL('image/jpeg', 0.82);
+          if (thumb.length > 40000) thumb = c.toDataURL('image/jpeg', 0.6);
+        } catch (e) { thumb = ''; }
+        URL.revokeObjectURL(url);
+        resolve({ thumb: thumb, w: w, h: h });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  };
   SV.safeName = function (s) {
     return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim() || 'noname';
   };

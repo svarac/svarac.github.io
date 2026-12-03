@@ -30,6 +30,10 @@
     }).join('');
   };
   const DRAFT_DAYS = 14;
+  /* ドパヅメ（ゲストの内容 D）: the text at the top of their form */
+  const DOPA_DEADLINE = '1月7日（木）23:59';
+  const DOPA_LEAD = 'ドーパミンが出そうなコンテンツを、20秒の音声に詰め込んでお送りください（面白い話・衝撃の話・モノマネ・豆知識・自己紹介だけでもOK）。<br>' +
+    'アイコン画像は結果発表やシェア画像に使います。<br><strong class="lead__due">締切：' + DOPA_DEADLINE + '</strong>';
 
   function tag(req) { return req ? '<span class="tag tag--req">必須</span>' : '<span class="tag tag--opt">任意</span>'; }
 
@@ -480,12 +484,26 @@
       '<div class="restore-box"></div>' +
       '<div class="notice notice--err form-err" role="alert" hidden></div>' +
       (fixed ? '' : nameField(u, '')) +
-      '<section class="card" data-f="audio"><h2 class="card__h">音源</h2>' +
-        '<p class="card__lead">ここに直接入れるか、下のギガファイル便の欄にURLを入れてください。</p>' +
-        (SV.isIOS ? voiceMemoHowto() : '') +
-        '<div data-slot="intro"></div><div class="adopted-ref" hidden></div><div data-slot="quiz"></div><div data-slot="cm"></div>' +
+      // ドパヅメ only: the guest's own icon image
+      '<section class="card" data-f="icon" hidden><h2 class="card__h">アイコン画像</h2>' +
+        '<div class="ipick">' +
+          '<div class="ipick__prev"></div>' +
+          '<div class="ipick__side">' +
+            '<div class="ipick__note"></div>' +
+            '<div class="ipick__btns"><label class="btn btn--gold btn--sm ipick__choose" for="' + u + '-icon">画像を選ぶ</label>' +
+              '<button type="button" class="btn btn--ghost btn--sm" data-act="icon-clear" hidden>取り消す</button></div>' +
+            '<input class="sr" type="file" id="' + u + '-icon" accept="image/jpeg,image/png,.jpg,.jpeg,.png">' +
+            '<p class="hint">JPG・PNG（10MBまで）。</p>' +
+            '<p class="err"></p>' +
+          '</div>' +
+        '</div>' +
       '</section>' +
-      '<section class="card"><h2 class="card__h">ギガファイル便で提出される方はこちら</h2>' +
+      '<section class="card" data-f="audio"><h2 class="card__h audio-h">音源</h2>' +
+        '<p class="card__lead audio-lead">ここに直接入れるか、下のギガファイル便の欄にURLを入れてください。</p>' +
+        (SV.isIOS ? voiceMemoHowto() : '') +
+        '<div data-slot="intro"></div><div class="adopted-ref" hidden></div><div data-slot="quiz"></div><div data-slot="cm"></div><div data-slot="dopa"></div>' +
+      '</section>' +
+      '<section class="card" data-f="giga-card"><h2 class="card__h">ギガファイル便で提出される方はこちら</h2>' +
         '<div class="field" data-f="giga"><label for="' + u + '-giga">ダウンロードページのURL ' + tag(false) + '</label>' +
           '<input class="input" id="' + u + '-giga" type="url" inputmode="url" autocomplete="off" placeholder="https://〇〇.gigafile.nu/…">' +
           '<p class="hint">※ 保存期間を<strong>100日</strong>に設定してください</p><p class="err"></p></div>' +
@@ -495,16 +513,17 @@
       '<div class="actions"><button type="submit" class="btn btn--red btn--lg btn--block">入力内容を確認する</button></div>' +
     '</form>';
     const form = $('form', v.edit), formErr = $('.form-err', v.edit), gigaIn = $('#' + u + '-giga'), noteIn = $('#' + u + '-note');
-    // 自己紹介 1本・クイズ 5本まで（A/B のゲスト）／ CM 1本（C のゲスト）／ スタッフ（Z・代理入力のみ）は全部
+    // 自己紹介 1本・クイズ 5本まで（A/B のゲスト）／ CM 1本（C）／ ドパヅメの音声 1本＋アイコン（D）／ スタッフ（Z・代理入力のみ）は A〜C の全部
     const ALL = [
-      { slot: 'intro', label: '自己紹介', doneKey: 'intro', max: 1 },
-      { slot: 'quiz', label: 'クイズ', doneKey: 'quizAudio', max: 5 },
-      { slot: 'cm', label: 'CM', doneKey: 'cm', max: 1 },
+      { slot: 'intro', label: '自己紹介', title: '自己紹介の音源', doneKey: 'intro', max: 1 },
+      { slot: 'quiz', label: 'クイズ', title: 'クイズの音源', doneKey: 'quizAudio', max: 5 },
+      { slot: 'cm', label: 'CM', title: 'CMの音源', doneKey: 'cm', max: 1 },
+      { slot: 'dopa', label: 'ドパヅメ', title: '20秒の音声', doneKey: 'dopa', max: 1 },
     ];
     const lists = {};
     ALL.forEach(function (s) {
       lists[s.slot] = SV.audioList($('[data-slot="' + s.slot + '"]', v.edit), {
-        slot: s.slot, label: s.label + 'の音源', addLabel: s.label + 'の音源を追加する', required: !proxy, max: s.max,
+        slot: s.slot, label: s.title, addLabel: s.title + 'を追加する', required: !proxy, max: s.max,
         onChange: function (f) {
           syncSummary(v.edit);
           if (f) guard.dirty = true;
@@ -516,29 +535,92 @@
     let SLOTS = [];
     const isCM = function () { return !!(guest && guest.type === 'C'); };
     const isStaff = function () { return !!(guest && guest.type === 'Z'); };
+    const isDopa = function () { return !!(guest && guest.type === 'D'); };
+    const iconSec = $('[data-f="icon"]', v.edit), iconIn = $('#' + u + '-icon'), iconClear = $('[data-act="icon-clear"]', iconSec);
+    let icon = null, iconToken = 0;   // the chosen icon: { file, thumb, url }
     function layout() {
-      SLOTS = ALL.filter(function (s) { return isStaff() || (isCM() ? s.slot === 'cm' : s.slot !== 'cm'); });
+      SLOTS = ALL.filter(function (s) {
+        if (isStaff()) return s.slot !== 'dopa';
+        if (isCM()) return s.slot === 'cm';
+        if (isDopa()) return s.slot === 'dopa';
+        return s.slot === 'intro' || s.slot === 'quiz';
+      });
       ALL.forEach(function (s) { lists[s.slot].show(SLOTS.indexOf(s) >= 0); });
+      const dopa = isDopa();
+      iconSec.hidden = !dopa || proxy;   // the admin registers icons on the guest's page
+      $('[data-f="giga-card"]', v.edit).hidden = dopa;
+      $('.audio-h', v.edit).textContent = dopa ? '音声' : '音源';
+      $('.audio-lead', v.edit).textContent = dopa ? '音声ファイルを1つ選んでください（m4a・mp3・wav など）。' : 'ここに直接入れるか、下のギガファイル便の欄にURLを入れてください。';
       const lead = $('.voice-lead', v.edit);
       if (lead) {
-        lead.textContent = isCM() ? 'CMの音源をご提出ください。'
-          : '「自己紹介」と「クイズ」の音源をご提出ください。' + (fixed ? '' : 'CMのご依頼の方は、お名前を選ぶとCMの欄に切り替わります。');
+        if (dopa) lead.innerHTML = DOPA_LEAD;
+        else {
+          lead.textContent = isCM() ? 'CMの音源をご提出ください。'
+            : '「自己紹介」と「クイズ」の音源をご提出ください。' + (fixed ? '' : 'CMのご依頼の方は、お名前を選ぶとCMの欄に切り替わります。');
+        }
       }
     }
     SV._zones = function () { return SLOTS.reduce(function (a, s) { return a.concat(lists[s.slot].zones()); }, []); };
+    function drawIcon() {
+      const had = !!(guest && guest.done && guest.done.icon);
+      $('.ipick__prev', iconSec).innerHTML = icon ? '<img src="' + esc(icon.url) + '" alt="選んだアイコン画像">' : '<span>' + (had ? '提出済み' : '未選択') + '</span>';
+      $('.ipick__prev', iconSec).classList.toggle('is-set', !!icon);
+      iconClear.hidden = !icon;
+      $('.ipick__choose', iconSec).textContent = icon || had ? '別の画像にする' : '画像を選ぶ';
+      $('.ipick__note', iconSec).innerHTML = had && !icon ? '<p class="notice">提出済みの画像があります。差し替える場合だけ選んでください。</p>' : '';
+    }
     function showPrevious() {
       layout();
       SLOTS.forEach(function (s) {
         const has = guest && guest.done && guest.done[s.doneKey];
-        lists[s.slot].setPrevious(has ? '<p class="notice">提出済みの音源があります。差し替える場合だけ選んでください（選んだ音源で、前回分がまるごと差し替わります）。</p>' : '');
+        lists[s.slot].setPrevious(has ? '<p class="notice">提出済みの' + (s.slot === 'dopa' ? '音声' : '音源') + 'があります。差し替える場合だけ選んでください（選んだ' + (s.slot === 'dopa' ? '音声' : '音源') + 'で、前回分がまるごと差し替わります）。</p>' : '');
       });
+      drawIcon();
       const box = $('.resub', v.edit);
       if (box) {
-        const any = guest && guest.done && (guest.done.intro || guest.done.quizAudio || guest.done.cm || guest.done.giga);
+        const d = (guest && guest.done) || {};
+        const any = d.intro || d.quizAudio || d.cm || d.giga || d.dopa || (isDopa() && d.icon);
         box.hidden = proxy || !any;
-        box.innerHTML = '<p class="notice">すでにボイメをご提出いただいています。差し替えたい音源だけ選んで送れば、その音源が最新版になります（前回分も運営側で保管しています）。</p>';
+        box.innerHTML = isDopa()
+          ? '<p class="notice">すでにご提出いただいています。差し替えたいもの（音声・アイコン画像）だけ選んで送れば、それが最新版になります（前回分も運営側で保管しています）。</p>'
+          : '<p class="notice">すでにボイメをご提出いただいています。差し替えたい音源だけ選んで送れば、その音源が最新版になります（前回分も運営側で保管しています）。</p>';
       }
     }
+    function pickIcon(f) {
+      setFieldErr(iconSec, '');
+      if (!SV.isIconFile(f)) { setFieldErr(iconSec, 'JPGかPNGの画像を選んでください（' + (f.name || 'このファイル') + 'は使えません）'); return; }
+      if (f.size > SV.ICON_MAX) { setFieldErr(iconSec, '画像は10MBまでにしてください（' + SV.bytes(f.size) + '）'); return; }
+      const my = ++iconToken;
+      SV.makeThumb(f).then(function (t) {
+        if (my !== iconToken) return;
+        if (!t) { setFieldErr(iconSec, '画像を読み込めませんでした。JPGかPNGの画像を選んでください'); return; }
+        if (icon) URL.revokeObjectURL(icon.url);
+        icon = { file: f, thumb: t.thumb, url: URL.createObjectURL(f) };
+        guard.dirty = true;
+        drawIcon();
+        syncSummary(v.edit);
+      });
+    }
+    iconIn.addEventListener('change', function () {
+      const f = iconIn.files && iconIn.files[0];
+      iconIn.value = '';
+      if (f) pickIcon(f);
+    });
+    iconClear.addEventListener('click', function () {
+      iconToken++;
+      if (icon) URL.revokeObjectURL(icon.url);
+      icon = null;
+      drawIcon();
+    });
+    // a picture dragged onto the card (computers)
+    iconSec.addEventListener('dragover', function (e) { e.preventDefault(); iconSec.classList.add('is-over'); });
+    iconSec.addEventListener('dragleave', function (e) { if (!iconSec.contains(e.relatedTarget)) iconSec.classList.remove('is-over'); });
+    iconSec.addEventListener('drop', function (e) {
+      e.preventDefault();
+      iconSec.classList.remove('is-over');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) pickIcon(f);
+    });
     const picker = guestPicker(v, Object.assign({}, opts, {
       onGuest: function (g) { guest = g; showPrevious(); saveDraftSoon(); },
     }), anyGuest);
@@ -591,13 +673,14 @@
     }
 
     function collect() {
-      const files = { intro: [], quiz: [], cm: [] };
+      const files = { intro: [], quiz: [], cm: [], dopa: [] };
       SLOTS.forEach(function (s) { files[s.slot] = lists[s.slot].items(); });   // only the fields shown for this guest
       return {
         guest: picker.get(),
         files: files,
-        giga: gigaIn.value.trim(),
+        giga: isDopa() ? '' : gigaIn.value.trim(),
         note: noteIn.value.trim(),
+        icon: isDopa() && !proxy ? icon : null,
       };
     }
 
@@ -613,7 +696,18 @@
       const hasGiga = !!d.giga || !!done.giga;
       if (proxy) {
         if (!SLOTS.some(function (s) { return d.files[s.slot].length; }) && !d.giga && !d.note) {
-          lists[SLOTS[0].slot].setErr('音源・ギガファイル便のURL・備考のどれかを入れてください');
+          lists[SLOTS[0].slot].setErr(isDopa() ? '音声か備考を入れてください' : '音源・ギガファイル便のURL・備考のどれかを入れてください');
+          n++;
+        }
+      } else if (isDopa()) {
+        const okAudio = !!(d.files.dopa.length || done.dopa);
+        const okIcon = !!(d.icon || done.icon);
+        lists.dopa.setErr(okAudio ? '' : '20秒の音声を選んでください');
+        setFieldErr(iconSec, okIcon ? '' : 'アイコン画像を選んでください');
+        if (!okAudio) n++;
+        if (!okIcon) n++;
+        if (okAudio && okIcon && !d.files.dopa.length && !d.icon) {   // both handed in before, nothing new chosen
+          lists.dopa.setErr('差し替える音声か、アイコン画像を選んでください');
           n++;
         }
       } else {
@@ -657,30 +751,42 @@
       } else {
         body = '<span class="empty">なし</span>';
       }
-      return '<div><dt>' + s.label + 'の音源' + (list.length > 1 ? '（' + list.length + '本）' : '') + '</dt><dd class="drop">' + body + '</dd></div>';
+      return '<div><dt>' + s.title + (list.length > 1 ? '（' + list.length + '本）' : '') + '</dt><dd class="drop">' + body + '</dd></div>';
+    }
+    function iconRow() {
+      const done = (data.guest && data.guest.done) || {};
+      const body = data.icon
+        ? '<div class="ipick ipick--sm"><div class="ipick__prev is-set"><img src="' + esc(data.icon.url) + '" alt="送るアイコン画像"></div>' +
+          '<span class="drop__info">' + esc(data.icon.file.name) + '・' + esc(SV.bytes(data.icon.file.size)) + '</span></div>'
+        : '<span class="empty">' + (done.icon ? '前回ご提出の画像のまま' : 'なし') + '</span>';
+      return '<div><dt>アイコン画像</dt><dd>' + body + '</dd></div>';
     }
 
     function asText(d) {
-      return '【SVARAC ボイメ】\nお名前：' + d.guest.name + SLOTS.map(function (s) {
+      const dopa = d.guest.type === 'D';
+      return '【SVARAC ' + (dopa ? 'ドパヅメ' : 'ボイメ') + '】\nお名前：' + d.guest.name + SLOTS.map(function (s) {
         const l = d.files[s.slot];
-        return '\n' + s.label + 'の音源：' + (l.length ? l.map(function (it) { return it.file.name; }).join('、') : (d.giga ? 'ギガファイル便' : 'なし'));
+        return '\n' + s.title + '：' + (l.length ? l.map(function (it) { return it.file.name; }).join('、') : (d.giga ? 'ギガファイル便' : 'なし'));
       }).join('') +
+        (dopa ? '\nアイコン画像：' + (d.icon ? d.icon.file.name : 'なし') : '') +
         (d.giga ? '\nギガファイル便：' + d.giga : '') + (d.note ? '\n備考：' + d.note : '');
     }
 
     function showConfirm() {
       sid = SV.sid('v');
+      const dopa = isDopa();
       v.confirm.innerHTML =
-        '<p class="lead">以下の内容で送信します。音源は再生して確認できます。</p>' +
+        '<p class="lead">以下の内容で送信します。' + (dopa ? '音声' : '音源') + 'は再生して確認できます。</p>' +
         '<section class="card"><dl class="dl"><div><dt>お名前</dt><dd>' + esc(data.guest.name) + '</dd></div></dl></section>' +
-        '<section class="card"><dl class="dl">' + SLOTS.map(audioRow).join('') +
-          '<div><dt>ギガファイル便のURL</dt><dd>' + (data.giga ? esc(data.giga) : '<span class="empty">なし</span>') + '</dd></div>' +
+        '<section class="card"><dl class="dl">' + (dopa && !proxy ? iconRow() : '') + SLOTS.map(audioRow).join('') +
+          (dopa ? '' : '<div><dt>ギガファイル便のURL</dt><dd>' + (data.giga ? esc(data.giga) : '<span class="empty">なし</span>') + '</dd></div>') +
           '<div><dt>備考・メッセージ</dt><dd>' + (data.note ? esc(data.note) : '<span class="empty">なし</span>') + '</dd></div>' +
         '</dl></section>' +
         (data.giga ? '<p class="notice">ギガファイル便の保存期間が<strong>100日</strong>になっているか、もう一度ご確認ください。</p>' : '') +
         confirmActions();
       const ui = sendingUI(v.confirm, {
-        hint: 'お手数ですが、音源をギガファイル便にアップして上の欄にURLを入れて送るか、下のボタンで入力内容をコピーして運営へDMでご相談ください。',
+        hint: dopa ? 'お手数ですが、下のボタンで入力内容をコピーして、運営へDMでご相談ください。'
+          : 'お手数ですが、音源をギガファイル便にアップして上の欄にURLを入れて送るか、下のボタンで入力内容をコピーして運営へDMでご相談ください。',
         text: function () { return asText(data); },
       });
       $('[data-act="edit"]', v.confirm).addEventListener('click', function () { v.show('edit'); });
@@ -697,11 +803,12 @@
       const todo = [];
       SLOTS.forEach(function (s) {
         const list = data.files[s.slot];
-        list.forEach(function (it, i) { todo.push({ s: s, it: it, label: s.label + 'の音源' + (list.length > 1 ? '（' + (i + 1) + '本目）' : '') }); });
+        list.forEach(function (it, i) { todo.push({ s: s, it: it, label: s.title + (list.length > 1 ? '（' + (i + 1) + '本目）' : '') }); });
       });
-      const total = todo.length + 1;
-      ui.start(todo.length ? todo[0].label + 'を送信しています…（1/' + total + '）' : '送信しています…');
-      const ids = { intro: [], quiz: [], cm: [] };
+      const ic = data.icon;   // ドパヅメ: sent after the audio, before the submission itself
+      const total = todo.length + (ic ? 1 : 0) + 1;
+      ui.start(todo.length ? todo[0].label + 'を送信しています…（1/' + total + '）' : ic ? 'アイコン画像を送信しています…（1/' + total + '）' : '送信しています…');
+      const ids = { intro: [], quiz: [], cm: [], dopa: [] };
       let chain = Promise.resolve();
       todo.forEach(function (t, i) {
         chain = chain.then(function () {
@@ -719,21 +826,34 @@
           });
         });
       });
+      if (ic) {
+        chain = chain.then(function () {
+          ui.step('アイコン画像を送信しています…（' + (todo.length + 1) + '/' + total + '）');
+          const prev = uploaded.has(ic.file) ? uploaded.get(ic.file) : null;
+          if (prev && prev.guestId === data.guest.id) return null;
+          if (!fileSid.has(ic.file)) fileSid.set(ic.file, SV.sid('i'));
+          return SV.readBase64(ic.file).then(function (b64) {
+            return SV.api('myIcon', { sid: fileSid.get(ic.file), guestId: data.guest.id, fileName: ic.file.name, mime: ic.file.type || '', data: b64, thumb: ic.thumb },
+              { timeout: 300000, onRetry: ui.retrying });
+          }).then(function () { uploaded.set(ic.file, { guestId: data.guest.id }); });
+        });
+      }
       chain.then(function () {
         ui.step('仕上げています…（' + total + '/' + total + '）');
         const body = { sid: sid, guestId: data.guest.id, giga: data.giga, note: data.note, pw: opts.pw };
         SLOTS.forEach(function (s) { if (ids[s.slot].length) body[s.slot] = ids[s.slot]; });
+        if (ic) body.icon = true;
         return SV.api('submitVoice', body, { onRetry: ui.retrying });
       }).then(function () {
         busy = false;
         clearTimeout(draftTimer);
         drafts.clear();
         guard.release();
-        if (opts.onSubmitted) opts.onSubmitted(data.guest, 'voice', { intro: !!ids.intro.length, quizAudio: !!ids.quiz.length, cm: !!ids.cm.length, giga: !!data.giga });
+        if (opts.onSubmitted) opts.onSubmitted(data.guest, 'voice', { intro: !!ids.intro.length, quizAudio: !!ids.quiz.length, cm: !!ids.cm.length, dopa: !!ids.dopa.length, icon: !!ic, giga: !!data.giga });
         doneView(v, proxy ? '代理入力で保存しました。' : 'ありがとうございます！<br>不備がある場合はご連絡します。', opts, 'voice');
       }, function (err) {
         busy = false; guard.busy = false;
-        const big = todo.some(function (t) { return t.it.file.size > 15 * 1024 * 1024; });
+        const big = !isDopa() && todo.some(function (t) { return t.it.file.size > 15 * 1024 * 1024; });
         ui.fail(err.message + (big && err.retryable ? '。大きいファイルは、ギガファイル便での提出もご検討ください' : ''));
       });
     }
@@ -741,7 +861,7 @@
     const flush = function () { if (draftTimer) { clearTimeout(draftTimer); saveDraftNow(); } };
     window.addEventListener('pagehide', flush);
     return {
-      destroy: function () { flush(); window.removeEventListener('pagehide', flush); guard.release(); SV.stopAudio(root); },
+      destroy: function () { flush(); window.removeEventListener('pagehide', flush); guard.release(); SV.stopAudio(root); if (icon) URL.revokeObjectURL(icon.url); },
     };
   };
 })();

@@ -29,7 +29,7 @@
   function guestOf(id) { return (D.guests || []).filter(function (g) { return g.id === id; })[0]; }
   function asFlowGuest(g) {
     const s = g.sum || {};
-    return { id: g.id, name: String(g.name), yomi: String(g.yomi), type: g.type, done: { quiz: !!s.quizAt, intro: !!s.intro, quizAudio: !!s.quizAudio, cm: !!s.cm, giga: !!s.giga } };
+    return { id: g.id, name: String(g.name), yomi: String(g.yomi), type: g.type, done: { quiz: !!s.quizAt, intro: !!s.intro, quizAudio: !!s.quizAudio, cm: !!s.cm, dopa: !!s.dopa, icon: !!g.icon, giga: !!s.giga } };
   }
   function logout() {
     pw = ''; D = null;
@@ -37,8 +37,10 @@
     if (location.hash) location.hash = ''; else route();
   }
   function shortAt(at) { return at ? String(at).slice(5, 16) : ''; }
-  function typeLabel(t) { return t === 'B' ? 'B ボイメのみ' : t === 'C' ? 'C CMのみ' : t === 'Z' ? 'Z スタッフ' : 'A クイズ案＋ボイメ'; }
-  function asksQuiz(g) { return g.type !== 'B' && g.type !== 'C' && g.type !== 'Z'; }
+  function typeLabel(t) { return t === 'B' ? 'B ボイメのみ' : t === 'C' ? 'C CMのみ' : t === 'D' ? 'D ドパヅメ' : t === 'Z' ? 'Z スタッフ' : 'A クイズ案＋ボイメ'; }
+  function asksQuiz(g) { return g.type !== 'B' && g.type !== 'C' && g.type !== 'D' && g.type !== 'Z'; }
+  const DOPA_SEC = 20;   // ドパヅメの音声の長さ（これを超えたら ⚠。配信では20秒で切る）
+  function overDopa(f) { return Number(f && f.dur) > DOPA_SEC + 0.4; }
   /* adopted quiz questions: [1], [2] or [1, 2] (none: []) */
   function adoptNos(g) {
     if (!g.adoptQuiz) return [];
@@ -48,8 +50,9 @@
   /* the audio fields a guest is asked for, plus any other kind they happen to have handed in (staff: only what was handed in) */
   function audioSlots(g) {
     const s = g.sum || {};
-    const all = [['intro', '自己紹介', s.intro], ['quizAudio', 'クイズ', s.quizAudio], ['cm', 'CM', s.cm]];
-    return all.filter(function (x) { return x[2] || (g.type === 'Z' ? false : g.type === 'C' ? x[0] === 'cm' : x[0] !== 'cm'); });
+    const all = [['intro', '自己紹介', s.intro], ['quizAudio', 'クイズ', s.quizAudio], ['cm', 'CM', s.cm], ['dopa', 'ドパヅメ', s.dopa]];
+    const want = g.type === 'C' ? ['cm'] : g.type === 'D' ? ['dopa'] : g.type === 'Z' ? [] : ['intro', 'quizAudio'];
+    return all.filter(function (x) { return x[2] || want.indexOf(x[0]) >= 0; });
   }
   function stBadge(s) {
     s = s || '';
@@ -71,34 +74,7 @@
     const m = String(g.name || '').match(/[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}]/u);
     return '<span class="' + cls + ' ava--none" title="アイコン未登録">' + esc(m ? m[0] : '?') + '</span>';
   }
-  /* small square preview for the list (kept in the sheet, so the list shows icons without loading every image) */
-  function makeThumb(file) {
-    return new Promise(function (resolve) {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = function () {
-        const w = img.naturalWidth, h = img.naturalHeight;
-        let thumb = '';
-        try {
-          const S = 160, m = Math.min(w, h), c = document.createElement('canvas');
-          c.width = S; c.height = S;
-          const x = c.getContext('2d');
-          x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
-          x.imageSmoothingQuality = 'high';
-          x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S);
-          thumb = c.toDataURL('image/jpeg', 0.82);
-          if (thumb.length > 40000) thumb = c.toDataURL('image/jpeg', 0.6);
-        } catch (e) { thumb = ''; }
-        URL.revokeObjectURL(url);
-        resolve({ thumb: thumb, w: w, h: h });
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
-      img.src = url;
-    });
-  }
-  function isIconFile(file) {
-    return /^image\/(jpeg|png)$/.test(file.type || '') || ['jpg', 'jpeg', 'png'].indexOf(SV.ext(file.name)) >= 0;
-  }
+  const makeThumb = SV.makeThumb, isIconFile = SV.isIconFile;   // shared with the public ドパヅメ form (common.js)
   const copy = SV.copy;
   function save(blob, name) {
     const a = document.createElement('a');
@@ -211,8 +187,11 @@
     else if (asksQuiz(g) || s.quizAt) out.push(chip('クイズ案', s.quizAt ? 'ok' : 'no'));
     const n = function (sl) { return sl && sl.files && sl.files.length > 1 ? ' ×' + sl.files.length : ''; };
     audioSlots(g).forEach(function (x) {
-      out.push(chip((x[0] === 'quizAudio' ? 'クイズ音源' : x[1] === 'CM' ? 'CM音源' : x[1]) + n(x[2]), x[2] ? 'ok' : s.giga ? 'giga' : 'no'));
+      const name = x[0] === 'quizAudio' ? 'クイズ音源' : x[0] === 'cm' ? 'CM音源' : x[0] === 'dopa' ? 'ドパヅメ音声' : x[1];
+      const over = x[0] === 'dopa' && x[2] && x[2].files.some(overDopa) ? ' ⚠' + DOPA_SEC + '秒超え' : '';
+      out.push(chip(name + n(x[2]) + over, x[2] ? 'ok' : s.giga ? 'giga' : 'no'));
     });
+    if (g.type === 'D') out.push(chip('アイコン', g.icon ? 'ok' : 'no'));
     return out.join('');
   }
   function matches(g) {
@@ -308,7 +287,7 @@
     const tpl = D.settings['tpl_' + key] || '';
     return tpl.replace(/\{名前\}/g, g.name)
       .replace(/\{URL\}/g, D.settings.url || '')
-      .replace(/\{内容\}/g, g.type === 'B' || g.type === 'Z' ? 'ボイメ' : g.type === 'C' ? 'CMの音源' : 'クイズ案（2問）とボイメ')
+      .replace(/\{内容\}/g, g.type === 'B' || g.type === 'Z' ? 'ボイメ' : g.type === 'C' ? 'CMの音源' : g.type === 'D' ? 'ドパヅメの音声（20秒）とアイコン画像' : 'クイズ案（2問）とボイメ')
       .replace(/\{メモ\}/g, memo || '（ここに修正してほしい内容）');
   }
   function defaultTpl(status) { return !status ? 'request' : status === '不備あり' ? 'ng' : status === 'OK' ? 'ok' : 'ok'; }
@@ -335,7 +314,8 @@
     if (!sl) return '<div class="arow arow--none"><span class="arow__h">' + label + '</span><span class="empty">未提出</span></div>';
     return slotFiles(g, label, sl).map(function (f) {
       return '<div class="arow" data-file="' + esc(f.id) + '" data-name="' + esc(f.dl) + '">' +
-        '<div class="arow__top"><span class="arow__h">' + esc(f.label) + '</span><span class="arow__info">' + esc([SV.dur(f.dur), SV.bytes(f.size), '提出 ' + shortAt(sl.at)].filter(Boolean).join('・')) + '</span></div>' +
+        '<div class="arow__top"><span class="arow__h">' + esc(f.label) + '</span><span class="arow__info">' + esc([SV.dur(f.dur), SV.bytes(f.size), '提出 ' + shortAt(sl.at)].filter(Boolean).join('・')) + '</span>' +
+          (label === 'ドパヅメ' && overDopa(f) ? '<span class="pill pill--warn">⚠ ' + esc((Math.round(Number(f.dur) * 10) / 10) + '秒') + '（' + DOPA_SEC + '秒超え・配信では' + DOPA_SEC + '秒で切る）</span>' : '') + '</div>' +
         '<div class="arow__file">' + esc(f.name) + (sl.by === '管理者' ? '（代理入力）' : '') + '</div>' +
         '<div class="arow__player"></div>' +
         '<div class="arow__btns"><button type="button" class="btn btn--line btn--sm" data-act="play">▶ 試聴</button>' +
@@ -389,14 +369,14 @@
       '<section class="card" id="quiz-card"' + (!asksQuiz(g) && !s.quizAt ? ' hidden' : '') + '><div class="card__top"><h2 class="card__h">クイズ案</h2>' +
         '<a class="btn btn--line btn--sm" href="#proxy-quiz/' + esc(g.id) + '">代理入力・修正</a></div><div id="quiz-body"><div class="loading"><span class="spin"></span>読み込んでいます…</div></div></section>' +
 
-      '<section class="card" id="voice-card"><div class="card__top"><h2 class="card__h">ボイメ</h2>' +
+      '<section class="card" id="voice-card"><div class="card__top"><h2 class="card__h">' + (g.type === 'D' ? 'ドパヅメの音声' : 'ボイメ') + '</h2>' +
         '<a class="btn btn--line btn--sm" href="#proxy-voice/' + esc(g.id) + '">代理入力</a></div>' +
         audioSlots(g).map(function (x) { return audioSlot(g, x[1], x[2]); }).join('') +
         (s.giga ? '<div class="arow arow--giga"><div class="arow__top"><span class="arow__h">ギガファイル便</span><span class="arow__info">提出 ' + esc(shortAt(s.giga.at)) + '</span></div>' +
           '<p style="margin-top:6px"><a href="' + esc(s.giga.url) + '" target="_blank" rel="noopener">' + esc(s.giga.url) + '</a></p>' +
           '<p class="hint">ZIPには入りません。DLした音源を「代理入力」から入れると、ZIPに含められます。</p></div>' : '') +
         '<div id="voice-note"></div>' +
-        '<div class="actions"><button type="button" class="btn btn--gold btn--lg btn--block" id="zip"' + (s.intro || s.quizAudio || s.cm || g.icon ? '' : ' disabled') + '>ZIPでまとめてDL（' + esc(zipName) + '）</button>' +
+        '<div class="actions"><button type="button" class="btn btn--gold btn--lg btn--block" id="zip"' + (s.intro || s.quizAudio || s.cm || s.dopa || g.icon ? '' : ' disabled') + '>ZIPでまとめてDL（' + esc(zipName) + '）</button>' +
           '<p class="hint" id="zip-hint"' + (g.icon ? '' : ' hidden') + '>アイコン画像も一緒に入ります。</p></div>' +
         '<div id="voice-hist"></div>' +
       '</section>');
@@ -464,7 +444,7 @@
       }, function (err) { SV.toast(err.message); }).finally(function () { btn.disabled = false; btn.innerHTML = label; });
     });
     $('#zip').addEventListener('click', function () {
-      const parts = slotFiles(g, '自己紹介', s.intro).concat(slotFiles(g, 'クイズ', s.quizAudio), slotFiles(g, 'CM', s.cm));
+      const parts = slotFiles(g, '自己紹介', s.intro).concat(slotFiles(g, 'クイズ', s.quizAudio), slotFiles(g, 'CM', s.cm), slotFiles(g, 'ドパヅメ', s.dopa));
       if (g.icon) parts.push({ id: String(g.icon), dl: iconFile(g) });
       zipFiles(parts, zipName, this).then(function () {
         if (audioSlots(g).some(function (x) { return !x[2]; })) SV.toast('揃っている音源だけでZIPにしました');
@@ -526,13 +506,14 @@
         const vs = det.voices;
         $('#voice-note').innerHTML = vs.length && vs[0].note ? '<div class="qnote"><b>備考・メッセージ（' + esc(shortAt(vs[0].at)) + '）</b>' + esc(vs[0].note) + '</div>' : '';
         $('#voice-hist').innerHTML = vs.length
-          ? '<details class="hist"><summary>ボイメの提出履歴（' + vs.length + '件）</summary>' + vs.map(function (r) {
+          ? '<details class="hist"><summary>' + (g.type === 'D' ? '提出履歴' : 'ボイメの提出履歴') + '（' + vs.length + '件）</summary>' + vs.map(function (r) {
             return '<div class="hist__item"><p class="meta">提出 ' + esc(r.at) + '（' + esc(r.by) + '）</p>' +
-              histFiles(g, '自己紹介', r.files && r.files.intro) + histFiles(g, 'クイズ', r.files && r.files.quiz) + histFiles(g, 'CM', r.files && r.files.cm) +
+              histFiles(g, '自己紹介', r.files && r.files.intro) + histFiles(g, 'クイズ', r.files && r.files.quiz) + histFiles(g, 'CM', r.files && r.files.cm) + histFiles(g, 'ドパヅメ', r.files && r.files.dopa) +
+              (r.dopaIcon ? '<p class="meta" style="margin-top:8px">アイコン画像も提出：' + esc(r.dopaIcon) + '</p>' : '') +
               (r.giga ? '<p style="margin-top:8px">ギガファイル便：<a href="' + esc(r.giga) + '" target="_blank" rel="noopener">' + esc(r.giga) + '</a></p>' : '') +
               (r.note ? '<div class="qnote"><b>備考・メッセージ</b>' + esc(r.note) + '</div>' : '') + '</div>';
           }).join('') + '</details>'
-          : (s.intro || s.quizAudio || s.cm || s.giga ? '' : '<p class="empty" style="margin-top:12px">まだ提出されていません。</p>');
+          : (s.intro || s.quizAudio || s.cm || s.dopa || s.giga ? '' : '<p class="empty" style="margin-top:12px">まだ提出されていません。</p>');
       }, function (err) {
         $('#quiz-body').innerHTML = '<p class="notice notice--err">' + esc(err.message) + '</p>';
       });
@@ -567,7 +548,7 @@
       $('#d-ava').innerHTML = avatar(g, true);
       $('#zip-hint').hidden = !g.icon;
       const z = $('#zip'), s = g.sum || {};
-      if (z) z.disabled = !(s.intro || s.quizAudio || s.cm || g.icon);
+      if (z) z.disabled = !(s.intro || s.quizAudio || s.cm || s.dopa || g.icon);
       if (has && !localUrl) {
         // the real image (not just the square preview), so a non-square picture shows whole
         getBlob(String(g.icon)).then(function (blob) {
@@ -674,12 +655,14 @@
         '<div class="field"><label for="ed-yomi">読み <span class="tag tag--req">必須</span></label><input class="input" id="ed-yomi" maxlength="60" value="' + esc(v.yomi) + '" placeholder="ひらがなで（例：やまだはなこ）"><p class="hint">公開ページでは、この読みの1文字目から候補が出ます。</p><p class="err"></p></div>' +
         '<div class="field"><label for="ed-x">XのID <span class="tag tag--opt">任意</span></label><input class="input" id="ed-x" maxlength="200" value="' + esc(v.x) + '" placeholder="@なしで（プロフィールURLを貼ってもOK）" autocapitalize="off" autocomplete="off" spellcheck="false"></div>' +
         '<fieldset class="field"><legend>ゲスト内容 <span class="tag tag--req">必須</span></legend><div class="seg seg--ab">' +
-          '<label><input type="radio" name="ed-type" value="A"' + (['B', 'C', 'Z'].indexOf(v.type) < 0 ? ' checked' : '') + '><span>A<br>クイズ案＋ボイメ</span></label>' +
+          '<label><input type="radio" name="ed-type" value="A"' + (['B', 'C', 'D', 'Z'].indexOf(v.type) < 0 ? ' checked' : '') + '><span>A<br>クイズ案＋ボイメ</span></label>' +
           '<label><input type="radio" name="ed-type" value="B"' + (v.type === 'B' ? ' checked' : '') + '><span>B<br>ボイメのみ</span></label>' +
           '<label><input type="radio" name="ed-type" value="C"' + (v.type === 'C' ? ' checked' : '') + '><span>C<br>CMのみ</span></label>' +
+          '<label><input type="radio" name="ed-type" value="D"' + (v.type === 'D' ? ' checked' : '') + '><span>D<br>ドパヅメ</span></label>' +
           '<label><input type="radio" name="ed-type" value="Z"' + (v.type === 'Z' ? ' checked' : '') + '><span>Z<br>スタッフ</span></label>' +
-        '</div><p class="hint" id="ed-z-hint"' + (v.type === 'Z' ? '' : ' hidden') + '>スタッフは公開ページの名前候補には出ません。音源などは、このあとゲストのページの「代理入力」から入れられます。</p></fieldset>' +
-        '<div class="field"><label for="ed-date">回</label><input class="input" id="ed-date" maxlength="20" value="' + esc(v.date) + '" inputmode="numeric" placeholder="例：1128"><p class="hint">ZIPの名前（ゲスト名_1128.zip）とドライブのフォルダ名に使います。</p></div>' +
+        '</div><p class="hint" id="ed-z-hint"' + (v.type === 'Z' ? '' : ' hidden') + '>スタッフは公開ページの名前候補には出ません。音源などは、このあとゲストのページの「代理入力」から入れられます。</p>' +
+          '<p class="hint" id="ed-d-hint"' + (v.type === 'D' ? '' : ' hidden') + '>ドパヅメ出場者は、公開ページで名前を選ぶとドパヅメの提出画面（20秒の音声とアイコン画像）に進みます。</p></fieldset>' +
+        '<div class="field"><label for="ed-date">回</label><input class="input" id="ed-date" maxlength="20" value="' + esc(v.date) + '" placeholder="例：#2" autocomplete="off"><p class="hint">「#1」「#2」の形です（「2」と入れても #2 になります）。ZIPの名前（ゲスト名_#2.zip）とドライブのフォルダ名（#2_ゲスト名）に使います。</p></div>' +
         '<label class="check" id="ed-open-row"' + (v.type === 'Z' ? ' hidden' : '') + '><input type="checkbox" id="ed-open"' + (isOpen ? ' checked' : '') + '>受付中（公開ページの名前候補に出す）</label>' +
         '<p class="notice notice--err" id="ed-err" hidden></p>' +
         '<div class="actions">' + (g
@@ -692,6 +675,7 @@
       r.addEventListener('change', function () {
         const z = r.value === 'Z' && r.checked;
         $('#ed-z-hint').hidden = !z;
+        $('#ed-d-hint').hidden = !(r.value === 'D' && r.checked);
         $('#ed-open-row').hidden = z;   // staff are never offered on the public page anyway
       });
     });
@@ -743,7 +727,7 @@
   function renderProxy(id, kind) {
     const g = guestOf(id);
     if (!g) { location.hash = '#'; return; }
-    shell({ back: '#g/' + id, backLabel: '戻る', title: kind === 'quiz' ? 'クイズ案を代理入力' : 'ボイメを代理入力' },
+    shell({ back: '#g/' + id, backLabel: '戻る', title: kind === 'quiz' ? 'クイズ案を代理入力' : g.type === 'D' ? 'ドパヅメの音声を代理入力' : 'ボイメを代理入力' },
       '<p class="lead">DMなど別の方法で受け取った内容をここから入れます。ゲストが提出したときと同じように保存され、履歴にも残ります。</p><div id="proxy"></div>');
     const box = $('#proxy');
     const opts = {
@@ -769,11 +753,11 @@
     shell({ back: '#', title: '設定', hideSettings: true },
       '<form id="set" novalidate>' +
       '<section class="card"><h2 class="card__h">基本</h2>' +
-        '<div class="field"><label for="set-date">回（初期値）</label><input class="input" id="set-date" maxlength="20" value="' + esc(st.date) + '" inputmode="numeric"><p class="hint">新しく登録するゲストの「回」に入ります。ZIP名「ゲスト名_1128」の1128の部分です。</p></div>' +
+        '<div class="field"><label for="set-date">回（初期値）</label><input class="input" id="set-date" maxlength="20" value="' + esc(st.date) + '" placeholder="例：#2" autocomplete="off"><p class="hint">新しく登録するゲストの「回」に入ります。「#1」「#2」の形で、ZIP名「ゲスト名_#2」の #2 の部分です。</p></div>' +
         '<div class="field"><label for="set-url">公開ページのURL</label><input class="input" id="set-url" type="url" value="' + esc(st.url) + '"><p class="hint">連絡文の {URL} に入ります。</p></div>' +
       '</section>' +
       '<section class="card"><h2 class="card__h">X連絡の文面</h2>' +
-        '<p class="card__lead">{名前} {URL} {内容} {メモ} は自動で置き換わります。{内容} は「クイズ案（2問）とボイメ」「ボイメ」「CMの音源」のどれかになります。</p>' +
+        '<p class="card__lead">{名前} {URL} {内容} {メモ} は自動で置き換わります。{内容} は「クイズ案（2問）とボイメ」「ボイメ」「CMの音源」「ドパヅメの音声（20秒）とアイコン画像」のどれかになります。</p>' +
         TPL.map(function (t) {
           return '<div class="field"><label for="set-' + t[0] + '">' + t[1] + '</label><textarea class="textarea" id="set-' + t[0] + '" rows="7" maxlength="4000">' + esc(st['tpl_' + t[0]]) + '</textarea></div>';
         }).join('') +
