@@ -69,13 +69,38 @@ html{scroll-behavior:smooth}
 
 /* the 20-second bar */
 .limit{margin:24px 0 0}
-.limit__track{position:relative;height:18px;border-radius:9px;background:rgba(255,247,234,.1);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,247,234,.08)}
-.limit__fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold) 0%,var(--gold) 62%,var(--red) 100%);transform-origin:left;animation:fill 4s cubic-bezier(.2,.6,.4,1) .4s both}
+/* count sound -> 0:00–0:20 -> end SE: one timeline in three parts, lit one after another */
+.limit__row,.limit__labels{display:grid;grid-template-columns:minmax(62px,22%) 1fr minmax(62px,22%);gap:4px}
+.limit__row{height:28px}
+.limit__seg{display:grid;place-items:center}
+.limit__seg svg{width:18px;height:18px}
+.limit__seg--count{border-radius:14px 4px 4px 14px;background:var(--cream)}
+.limit__seg--count svg{fill:var(--ink);stroke:var(--ink)}
+.limit__seg--end{border-radius:4px 14px 14px 4px;background:var(--red)}
+.limit__seg--end svg{fill:var(--cream);stroke:var(--cream)}
+@keyframes beep{0%{opacity:1}50%{opacity:.35}}
+@keyframes pop{from{opacity:.25;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.limit__track{position:relative;display:block;border-radius:4px;background:rgba(255,247,234,.1);overflow:hidden}
+.limit__fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold) 0%,var(--gold) 62%,#F2701F 100%);transform-origin:left}
 @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (prefers-reduced-motion:reduce){.limit__fill{animation:none}}
-.limit__scale{display:flex;justify-content:space-between;margin-top:6px;font-weight:700;font-size:.8125rem;color:var(--muted)}
+/* with the script: start empty, play once the meter is on screen (no script or reduced motion: shown complete, still) */
+.limit.is-ready .limit__fill{transform:scaleX(0)}
+.limit.is-ready .limit__seg--end{opacity:.25;transform:scale(.9)}
+.limit.is-on .limit__seg--count{animation:beep .5s steps(1) .1s 3 both}
+.limit.is-on .limit__fill{animation:fill 3.6s linear 1.6s both}
+.limit.is-on .limit__seg--end{animation:pop .45s ease-out 5.2s both}
+@media (max-width:360px){
+  .limit__row,.limit__labels{grid-template-columns:minmax(70px,22%) 1fr minmax(70px,22%)}
+  .limit__mid{display:none}
+  .limit__scale{padding:0 6px}
+}
+.limit__labels{margin-top:6px;font-weight:700;font-size:.8125rem;line-height:1.4;color:var(--muted)}
+.limit__lab{text-align:center;white-space:nowrap;color:var(--cream)}
+.limit__lab--end{color:var(--red-text)}
+.limit__mid{color:var(--gold);font-weight:900}
+.limit__scale{display:flex;justify-content:space-between}
 .limit__end{color:var(--red-text);font-weight:900}
-.limit figcaption{margin-top:6px;font-size:.875rem;color:rgba(255,247,234,.9)}
+.limit figcaption{margin-top:10px;font-size:.875rem;color:rgba(255,247,234,.9)}
 .limit figcaption b{color:var(--red-text);font-weight:900}
 
 /* flow */
@@ -133,3 +158,12 @@ html{scroll-behavior:smooth}
 .plan__link{display:inline-block;margin-left:.5em;padding:6px 0;font-weight:700;text-underline-offset:.28em;text-decoration-thickness:1px}
 .plan__day::before{background:var(--red) !important;box-shadow:0 0 0 3px rgba(238,42,46,.3)}
 .plan__day .plan__date{color:var(--cream)}
+
+/* very narrow phones: a little more room for the text beside the step icons */
+@media (max-width:360px){
+  .sec{padding:22px 14px}
+  .flow__item{grid-template-columns:40px 1fr;gap:12px}
+  .flow__ic{width:40px;height:40px}
+  .flow__ic--dp{width:30px;height:30px;margin:5px}
+  .flow__ic--dp span{font-size:.625rem}
+}

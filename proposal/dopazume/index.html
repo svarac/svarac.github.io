@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="dopazume.css?v=5">
+<link rel="stylesheet" href="dopazume.css?v=9">
 </head>
 <body>
 
@@ -51,18 +51,26 @@
   <div class="wrap">
 
     <section class="sec" aria-labelledby="s1">
-      <h2 class="sec__h" id="s1"><span class="no">01</span>あなたのミッション</h2>
-      <p class="sec__big">20秒の音声に<br class="sp">ドーパミンを詰め込む</p>
-      <p class="sec__p">中身は自由です。</p>
+      <h2 class="sec__h" id="s1"><span class="no">01</span>お願いしたいこと</h2>
+      <p class="sec__big">ツメアトを残す<br>20秒の音源をください</p>
+      <p class="sec__p">中身は自由。編集も自由です。</p>
       <ul class="chips">
         <li>面白い話</li><li>衝撃の話</li><li>モノマネ</li><li>豆知識</li><li>自己紹介だけでもOK</li>
       </ul>
-      <p class="sec__p sec__p--sub">BGMや効果音も自由に入れてOKです。</p>
+      <p class="sec__p sec__p--sub"><span class="ph">BGMや効果音も</span><span class="ph">自由に入れて良いです。</span></p>
 
-      <figure class="limit" aria-label="持ち時間は20秒">
-        <div class="limit__track"><div class="limit__fill"></div></div>
-        <div class="limit__scale"><span>0:00</span><span>0:10</span><span class="limit__end">0:20</span></div>
-        <figcaption>持ち時間は<b>20秒</b>。20秒で必ず切ります。</figcaption>
+      <figure class="limit" aria-label="番組のカウント音のあとに0:00から0:20までの20秒が流れて番組の終了SEが鳴ります">
+        <div class="limit__row" aria-hidden="true">
+          <span class="limit__seg limit__seg--count"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="limit__track"><span class="limit__fill"></span></span>
+          <span class="limit__seg limit__seg--end"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2" stroke-linecap="round"/></svg></span>
+        </div>
+        <div class="limit__labels" aria-hidden="true">
+          <span class="limit__lab">カウント音</span>
+          <span class="limit__scale"><span>0:00</span><span class="limit__mid">20秒</span><span class="limit__end">0:20</span></span>
+          <span class="limit__lab limit__lab--end">終了SE</span>
+        </div>
+        <figcaption><span class="ph">持ち時間は<b>20秒</b>。</span><span class="ph">20秒で必ず切ります。</span><br><span class="ph">カウント音と終了SEは</span><span class="ph">番組で入れます。</span></figcaption>
       </figure>
     </section>
 
@@ -71,7 +79,7 @@
       <ol class="flow">
         <li class="flow__item">
           <span class="flow__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#EE2A2E"/><path d="M19 15v18l15-9z" fill="#FFF7EA"/></svg></span>
-          <div><h3>みなさんの音声を順番に流す</h3><p>あなたの音声を番組で流します。</p></div>
+          <div><h3><span class="ph">みなさんの音声を</span><span class="ph">順番に流す</span></h3><p><span class="ph">名前紹介をしてから</span><span class="ph">流します。</span></p></div>
         </li>
         <li class="flow__item">
           <span class="flow__ic flow__ic--dp" aria-hidden="true"><span>DP</span></span>
@@ -116,6 +124,19 @@
   <img src="../../assets/img/logo_svarac_mono-white.svg" alt="SVARAC（スバラシー）" width="96" height="29">
   <p>くだらなくて、スバラシー。</p>
 </footer>
+
+<script>
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.limit').forEach(function (el) {
+    el.classList.add('is-ready');
+    var io = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { el.classList.add('is-on'); io.disconnect(); }
+    }, { threshold: 0.6 });
+    io.observe(el);
+  });
+})();
+</script>
 
 </body>
 </html>
