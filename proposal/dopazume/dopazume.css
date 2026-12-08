@@ -156,7 +156,7 @@ html{scroll-behavior:smooth}
 .plan li::before{content:"";position:absolute;left:-22px;top:.55em;width:12px;height:12px;border-radius:50%;background:var(--cream)}
 .plan__date{font-weight:900;font-size:1rem;color:var(--gold)}
 .plan__what{font-weight:700;font-size:.9375rem;color:var(--cream)}
-.plan__link{display:inline-block;margin-left:.5em;padding:6px 0;font-weight:700;text-underline-offset:.28em;text-decoration-thickness:1px}
+.plan__link{display:table;padding:6px 0;font-weight:700;text-underline-offset:.28em;text-decoration-thickness:1px}
 .plan__day::before{background:var(--red) !important;box-shadow:0 0 0 3px rgba(238,42,46,.3)}
 .plan__day .plan__date{color:var(--cream)}
 
