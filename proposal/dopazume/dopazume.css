@@ -145,8 +145,8 @@ html{scroll-behavior:smooth}
 @media (max-width:599px){
   .hero{padding-top:10px}
   .hero__eyebrow{margin-bottom:2px;font-size:.8125rem}
-  .hero__logo{width:min(72%,560px)}
-  .hero__copy{margin-top:8px}
+  .hero__logo{width:min(76%,560px)}
+  .hero__copy{margin-top:8px;font-size:clamp(1.5rem,7vw,2.5rem)}
   .hero__tags{margin-top:4px;font-size:1rem}
   .hero__lead{margin-top:12px;gap:6px;line-height:1.68}
   .dates{margin-top:12px}
