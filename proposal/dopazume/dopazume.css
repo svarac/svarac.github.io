@@ -35,6 +35,7 @@ a{color:var(--gold-hi)}
 .hero__eyebrow{margin-bottom:6px;font-weight:900;font-size:.875rem;letter-spacing:.2em;color:var(--gold)}
 .hero__logo{width:min(100%,560px);margin:0 auto}
 .hero__copy{margin-top:20px;font-weight:900;font-size:clamp(1.75rem,8.2vw,2.5rem);line-height:1.3;letter-spacing:.04em}
+.hero__tags{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 1.25em;margin-top:12px;font-weight:900;font-size:1.0625rem;letter-spacing:.06em;color:var(--cream)}
 .hero__lead{display:grid;gap:14px;margin-top:20px;font-size:.9375rem;line-height:1.9;color:rgba(255,247,234,.9)}
 .hero__lead b{color:var(--gold);font-weight:900}
 .dates{display:grid;gap:10px;margin:28px 0 0;padding:0}
@@ -144,9 +145,10 @@ html{scroll-behavior:smooth}
 @media (max-width:599px){
   .hero{padding-top:10px}
   .hero__eyebrow{margin-bottom:2px;font-size:.8125rem}
-  .hero__logo{width:min(80%,560px)}
-  .hero__copy{margin-top:10px}
-  .hero__lead{margin-top:14px;gap:8px;line-height:1.75}
+  .hero__logo{width:min(72%,560px)}
+  .hero__copy{margin-top:8px}
+  .hero__tags{margin-top:4px;font-size:1rem}
+  .hero__lead{margin-top:12px;gap:6px;line-height:1.68}
   .dates{margin-top:12px}
 }
 
