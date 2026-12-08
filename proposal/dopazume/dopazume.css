@@ -102,6 +102,7 @@ html{scroll-behavior:smooth}
 .limit__end{color:var(--red-text);font-weight:900}
 .limit figcaption{margin-top:10px;font-size:.875rem;color:rgba(255,247,234,.9)}
 .limit figcaption b{color:var(--red-text);font-weight:900}
+.limit__sub{display:block;margin-top:6px;color:var(--muted)}
 
 /* flow */
 .flow{display:grid;gap:18px;margin:20px 0 0;padding:0;list-style:none}
