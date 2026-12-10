@@ -1,16 +1,13 @@
 /* ドパヅメ 出場のご案内 — SVARAC colours: ink, red, gold, cream. */
 :root{
   --ink:#141414; --cream:#FFF7EA; --red:#EE2A2E; --gold:#FFC21A; --gold-hi:#FFE45C;
-  --raised:#221D1C; --red-text:#FF5A5E; --muted:#B9ADA0; --focus:#FFD43D;
+  --raised:#1E1A19; --red-text:#FF4B45; --muted:#B9ADA0; --focus:#FFE45C;
   --f:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
   --max:640px;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--f);font-size:1rem;line-height:1.8;letter-spacing:.02em}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse 80% 40% at 50% -6%,rgba(255,214,120,.16),rgba(255,194,26,.03) 55%,transparent 75%),
-             radial-gradient(ellipse 90% 34% at 50% 112%,rgba(122,9,16,.5),transparent 70%)}
 img{display:block;max-width:100%;height:auto}
 p{margin:0;word-break:auto-phrase}
 h1,h2,h3{margin:0}
@@ -66,7 +63,7 @@ html{scroll-behavior:smooth}
 .sec__p--sub{margin-top:14px;color:var(--muted);font-size:.875rem}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
 .chips li{padding:6px 14px;border-radius:999px;background:var(--cream);color:var(--ink);font-weight:700;font-size:.9375rem;line-height:1.5}
-.chips li:last-child{background:#C8161C;color:var(--cream)}
+.chips li:last-child{background:#D9161E;color:var(--cream)}
 
 /* the 20-second bar */
 .limit{margin:24px 0 0}
@@ -82,7 +79,7 @@ html{scroll-behavior:smooth}
 @keyframes beep{0%{opacity:1}50%{opacity:.35}}
 @keyframes pop{from{opacity:.25;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
 .limit__track{position:relative;display:block;border-radius:4px;background:rgba(255,247,234,.1);overflow:hidden}
-.limit__fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold) 0%,var(--gold) 62%,#F2701F 100%);transform-origin:left}
+.limit__fill{position:absolute;inset:0;background:var(--gold);transform-origin:left}
 @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 /* with the script: start empty, play once the meter is on screen (no script or reduced motion: shown complete, still) */
 .limit.is-ready .limit__fill{transform:scaleX(0)}
@@ -110,14 +107,13 @@ html{scroll-behavior:smooth}
 .flow__item{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:start}
 .flow__ic{display:block;width:48px;height:48px}
 .flow__ic svg{width:100%;height:100%}
-.flow__ic--dp{display:grid;place-items:center;width:36px;height:36px;margin:6px;border-radius:50%;background:var(--red);box-shadow:inset 0 -4px 0 #9E1A1D,0 0 0 3px var(--ink),0 0 0 6px var(--cream)}
+.flow__ic--dp{display:grid;place-items:center;width:36px;height:36px;margin:6px;border-radius:50%;background:var(--red);box-shadow:inset 0 -4px 0 #7A0910,0 0 0 3px var(--ink),0 0 0 6px var(--cream)}
 .flow__ic--dp span{font-weight:900;font-size:.75rem;color:var(--cream);letter-spacing:.04em;margin-top:-2px}
 .flow h3{font-weight:900;font-size:1.0625rem;line-height:1.5}
 .flow p{margin-top:2px;font-size:.875rem;color:rgba(255,247,234,.85)}
 .note{margin-top:20px;padding:12px 14px;border-radius:10px;background:rgba(255,247,234,.06);font-size:.875rem;line-height:1.8;color:var(--muted)}
 
 /* king */
-.sec--king{background:linear-gradient(180deg,rgba(255,194,26,.16),rgba(255,194,26,.02) 80%),var(--raised)}
 .king{display:flex;flex-direction:column;gap:4px;margin-top:18px}
 .king b{font-weight:900;font-size:1.25rem;line-height:1.5;color:var(--gold)}
 .king span{font-size:.9375rem;color:rgba(255,247,234,.9)}
@@ -129,8 +125,8 @@ html{scroll-behavior:smooth}
 .steps b{font-weight:900;font-size:1rem;line-height:1.6}
 .steps li > span{font-weight:700;font-size:.875rem;color:var(--gold)}
 .cta{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:22px;padding:16px 20px;border-radius:14px;background:var(--gold);color:var(--ink);text-decoration:none;
-  box-shadow:0 6px 0 #B98A00;transition:transform .1s ease,box-shadow .1s ease}
-.cta:active{transform:translateY(4px);box-shadow:0 2px 0 #B98A00}
+  box-shadow:0 6px 0 #E07A00;transition:transform .1s ease,box-shadow .1s ease}
+.cta:active{transform:translateY(4px);box-shadow:0 2px 0 #E07A00}
 @media (hover:hover){.cta:hover{background:var(--gold-hi)}}
 .cta__main{font-weight:900;font-size:1.25rem;letter-spacing:.06em}
 .cta__sub{font-weight:700;font-size:.8125rem}
