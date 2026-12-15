@@ -125,6 +125,9 @@ html{scroll-behavior:smooth}
 .steps li::before{content:counter(s);position:absolute;left:14px;top:12px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--cream);color:var(--ink);font-weight:900;font-size:.9375rem}
 .steps b{font-weight:900;font-size:1rem;line-height:1.6}
 .steps li > span{font-weight:700;font-size:.875rem;color:var(--gold)}
+.steps__btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;min-height:46px;margin-top:10px;padding:0 16px;border-radius:10px;background:var(--cream);color:var(--ink);font-weight:900;font-size:.9375rem;letter-spacing:.04em;text-decoration:none}
+.steps__btn::after{content:"";width:.45em;height:.45em;margin-left:.55em;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(-45deg)}
+@media (hover:hover){.steps__btn:hover{background:var(--gold-hi)}}
 .cta{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:22px;padding:16px 20px;border-radius:14px;background:var(--gold);color:var(--ink);text-decoration:none;
   box-shadow:0 6px 0 #E07A00;transition:transform .1s ease,box-shadow .1s ease}
 .cta:active{transform:translateY(4px);box-shadow:0 2px 0 #E07A00}
