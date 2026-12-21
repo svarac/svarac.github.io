@@ -1,0 +1,46 @@
+/* 拍手ボタン（2027年1月1日 0:00 から表示）。押された回数は Apps Script のスプレッドシートに日別でたまる。
+   👏 は絵文字の文字なので、iPhone・Mac では Apple、Android では Google、Windows では Microsoft の絵文字で表示される。 */
+.clap{padding:0 var(--pad) var(--s6);display:flex;flex-direction:column;align-items:center;overflow-x:clip;
+  -webkit-user-select:none;user-select:none}
+.clap[hidden]{display:none}
+.clap__title{margin:0 0 34px;display:flex;align-items:baseline;font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;
+  font-weight:400;font-size:28px;line-height:1.25;letter-spacing:0;color:var(--cream)}
+.clap__free{color:var(--gold);margin-left:-.22em;margin-right:-.5em}
+
+/* 押せるのは土台ごと（182×194）。土台は動かず、中の円盤だけが 8px 沈む */
+.clap__btn{position:relative;width:182px;height:194px;box-sizing:border-box;padding:0;margin:0;
+  border:3px solid var(--ink);border-radius:91px;background:var(--red-deep);overflow:hidden;cursor:pointer;
+  box-shadow:0 0 0 5px var(--cream),0 0 0 7px var(--ink);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.clap__btn:focus{outline:none}
+.clap__btn:focus-visible{outline:4px solid var(--gold);outline-offset:10px}
+.clap__bob{position:absolute;left:-3px;top:-3px;width:182px;height:182px;display:block;pointer-events:none}
+.clap__disc{width:182px;height:182px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  border:3px solid var(--ink);border-radius:50%;background:linear-gradient(180deg,var(--red-hi),var(--red-lo));
+  translate:0 0;transition:transform 160ms cubic-bezier(.3,1.8,.5,1),translate 120ms ease-out}
+.clap__emo{display:block;font-size:96px;line-height:1;transform:translateY(2px);pointer-events:none;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.clap__btn.is-down .clap__disc{transform:translateY(8px);transition:transform 50ms ease-out,translate 120ms ease-out}
+@media (hover:hover){.clap__btn:hover .clap__disc{translate:0 -2px}}
+
+/* 押されるまで、ときどき小さく跳ねて誘う（押したら止まり、8秒さわらないと戻る） */
+@keyframes clap-nudge{0%,82%,100%{translate:0 0}87%{translate:0 -3px}92%{translate:0 0}96%{translate:0 -2px}}
+.clap__btn.is-idle .clap__bob{animation:clap-nudge 3.2s ease-in-out 1.2s infinite}
+
+/* あなたの拍手 ○回（数字がボタンの中心線にそろう） */
+.clap__count{position:relative;margin:30px 0 0;width:100%;min-height:44px;display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:12px;align-items:baseline}
+.clap__label{justify-self:end;font-size:16px;line-height:1.4;font-weight:700;letter-spacing:.06em;color:var(--cream)}
+.clap__num{display:inline-block;font-family:var(--f-latin);font-size:44px;line-height:1;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;color:var(--gold)}
+.clap__num.is-big{font-size:36px}
+.clap__unit{justify-self:start;font-size:16px;line-height:1.4;font-weight:700;color:var(--cream)}
+@keyframes clap-bump-a{40%{scale:1.18}}@keyframes clap-bump-b{40%{scale:1.18}}
+@keyframes clap-bump-c{40%{scale:1.1}}@keyframes clap-bump-d{40%{scale:1.1}}
+.clap__num.bump-a{animation:clap-bump-a .16s ease-out}.clap__num.bump-b{animation:clap-bump-b .16s ease-out}
+.clap__num.bump-c{animation:clap-bump-c .16s ease-out}.clap__num.bump-d{animation:clap-bump-d .16s ease-out}
+
+@media (prefers-reduced-motion:reduce){
+  .clap__btn.is-idle .clap__bob,.clap__num{animation:none!important}
+  .clap__disc,.clap__btn.is-down .clap__disc{transition:none!important}
+}

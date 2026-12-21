@@ -22,6 +22,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=20261118a">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New&amp;text=%E6%8B%8D%E6%89%8B%E3%81%99%E3%82%8B%EF%BC%88%E7%84%A1%E6%96%99%EF%BC%89&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/clap.css?v=1">
 </head>
 <body>
 <a class="skip" href="#next">本文へ移動</a>
@@ -169,6 +171,15 @@
     </div>
     <p class="finale__lead">視聴者参加型ラジオバラエティ</p>
   </section>
+
+  <section class="clap" id="clap" hidden aria-labelledby="clap-title">
+    <p class="clap__title" id="clap-title"><span>拍手する</span><span class="clap__free">（無料）</span></p>
+    <button type="button" class="clap__btn is-idle" aria-labelledby="clap-title">
+      <span class="clap__bob"><span class="clap__disc"><span class="clap__emo" aria-hidden="true">👏</span></span></span>
+    </button>
+    <p class="clap__count" aria-hidden="true"><span class="clap__label">あなたの拍手</span><span class="clap__num">0</span><span class="clap__unit">回</span></p>
+    <p class="sr" id="clap-live" aria-live="polite" aria-atomic="true"></p>
+  </section>
 </main>
 
 <dialog class="flyer" id="flyer" aria-labelledby="flyer-h">
@@ -187,5 +198,7 @@
 
 <script src="entry/config.js?v=13"></script>
 <script src="assets/js/main.js?v=20261118a" defer></script>
+<script src="assets/js/clap-config.js?v=1"></script>
+<script src="assets/js/clap.js?v=1" defer></script>
 </body>
 </html>
