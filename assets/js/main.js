@@ -95,7 +95,10 @@
   };
   const SITE = 'https://svarac.github.io/';
   const calTitle = (e) => e.calendarTitle || DATA.calendarTitle || 'SVARAC（スバラシー）';
-  const calDetails = (e) => [e.preview, e.guests.length ? `ゲスト（回答者）：${e.guests.map((g) => g.name).join('、')}` : e.guestNote ? `ゲスト（回答者）：${e.guestNote}` : '', 'Spoonで配信', SITE].filter(Boolean).join('\n');
+  // the guests' heading is ゲスト回答者 unless the episode sets its own (guestLabel, e.g. ゲスト)
+  const guestHead = (e) => e.guestLabel || 'ゲスト回答者';
+  const guestLine = (e) => (e.guestLabel || 'ゲスト（回答者）') + '：';
+  const calDetails = (e) => [e.preview, e.guests.length ? `${guestLine(e)}${e.guests.map((g) => g.name).join('、')}` : e.guestNote ? `${guestLine(e)}${e.guestNote}` : '', 'Spoonで配信', SITE].filter(Boolean).join('\n');
   // a short fingerprint so a changed episode never comes back from an old cache
   const tag = (o) => { let h = 0; for (const c of JSON.stringify(o)) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
   function calendarLinks(e) {
@@ -167,7 +170,7 @@
     const tile = castTile;
     const roll = (label, list, note) => list.length ? `<div class="roll"><p class="next__label">${label}<span class="roll__count">${list.length}名</span></p><ul class="cast">${list.map(tile).join('')}</ul></div>`
       : note ? `<div class="roll"><p class="next__label">${label}</p><p class="guests__note">${esc(note)}</p></div>` : '';
-    const rolls = roll('ゲスト回答者', e.guests, e.guestNote) + roll('出題者・CMゲスト', e.quizGuests, e.quizGuestsNote);
+    const rolls = roll(guestHead(e), e.guests, e.guestNote) + roll('出題者・CMゲスト', e.quizGuests, e.quizGuestsNote);
     const lineup = rolls ? `<div class="lineup">${rolls}</div>` : '';
     const btns = st.onair
       ? (listen ? `<div class="btns"><a class="btn btn--lg btn--red" href="${esc(listen)}" target="_blank" rel="noopener">Spoonで聴く</a></div>` : '')
@@ -200,7 +203,7 @@
     $('archive').hidden = st.past.length === 0;
     $('archive-list').innerHTML = st.past.map((e) => `<li class="ep">
         <div class="ep__head"><p class="ep__no gold">#${pad(e.no || '')}</p><p class="ep__date">${ymd(e.s)}<small>（${dow(e.s)}）</small></p></div>
-        ${e.guests.length ? `<p class="ep__guests">ゲスト（回答者）：${e.guests.map((g, i, a) => `<span class="nw">${esc(g.name)}${i < a.length - 1 ? '、' : ''}</span>`).join('')}</p>` : ''}
+        ${e.guests.length ? `<p class="ep__guests">${esc(guestLine(e))}${e.guests.map((g, i, a) => `<span class="nw">${esc(g.name)}${i < a.length - 1 ? '、' : ''}</span>`).join('')}</p>` : ''}
         ${e.quizGuests.length ? `<p class="ep__quiz">出題者・CMゲスト：${e.quizGuests.map((q, i, a) => `<span class="nw">${esc(q.name)}${q.tag ? `（${esc(q.tag)}）` : ''}${i < a.length - 1 ? '、' : ''}</span>`).join('')}</p>` : ''}
         ${e.preview ? `<p class="ep__preview">${prose(e.preview)}</p>` : ''}
       </li>`).join('');
